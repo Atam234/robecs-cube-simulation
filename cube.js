@@ -71,7 +71,8 @@
   };
   const Y = 'Y', W = 'W';
   const petals = s => TE.filter(e => s[e[0]] === W).length;
-  const BASIC = [...FACES].flatMap(f => [f, f + "'", f + '2']);
+  // Walang B: hindi nakikita ng nag-aaral ang likod, kaya hindi ito kailanman ipinapagawa.
+  const BASIC = [...'URFDL'].flatMap(f => [f, f + "'", f + '2']);
 
   // Pinakamaiksing daan para madagdagan ng isang talulot.
   function nextPetal(s) {
@@ -109,10 +110,10 @@
         let best;
         for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) {
           const j = (i - k + 4) & 3;
-          if (s[TE[i][0]] === W && s[TE[i][1]] === cen(j) && (!best || cost(k) < cost(best.k))) best = { k, j };
+          if (s[TE[i][0]] === W && s[TE[i][1]] === cen(j) && (!best || cost(k) + cost(j) < best.c)) best = { k, j, c: cost(k) + cost(j) };
         }
-        go('Iikot ang taas hanggang tumapat ang gilid ng talulot sa kakulay nitong gitna.', name('U', best.k));
-        go('Magkatapat na ang kulay. Dalawang ikot para bumaba ang puti.', ['FRBL'[best.j] + '2']);
+        go('Itapat ang gilid ng talulot sa kakulay nitong gitna, at iharap ito sa iyo.', both(best.k, best.j));
+        go('Magkatapat na ang kulay. Dalawang ikot para bumaba ang puti.', ['F2']);
       }
     }
 

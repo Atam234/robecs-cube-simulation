@@ -12,7 +12,7 @@ for (let i = 0; i < N; i++) {
   const s = C.run(S, C.scramble(1 + i % 30));
   assert.strictEqual(C.check(s), null);
   let q = s, ph = 0, n = 0;
-  for (const c of C.solve(s)) { assert(c.ph >= ph); ph = c.ph; q = C.run(q, c.moves); n += c.moves.filter(m => m[0] !== 'y').length; }
+  for (const c of C.solve(s)) { assert(c.ph >= ph); ph = c.ph; q = C.run(q, c.moves); assert(!c.moves.some(m => m[0] === 'B')); n += c.moves.filter(m => m[0] !== 'y').length; }
   assert(C.isSolved(q)); if (i % 30 >= 20) { sum += n; } max = Math.max(max, n);
   // tatlong uri ng imposibleng cube
   const sw = (...ix) => { const t = s.slice(); ix.forEach((a, k) => { t[a] = s[ix[(k + 1) % ix.length]]; }); return t; };

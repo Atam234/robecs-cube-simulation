@@ -26,6 +26,8 @@ button.main{background:var(--key);color:var(--keyink);border-color:var(--key);fo
 .stage{position:relative;height:clamp(270px,43vh,440px)}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 .panel{background:var(--bg);border-radius:18px;padding:16px;display:grid;gap:12px;align-content:start}
+.act{display:grid;grid-template-columns:1fr 1.5fr 1.2fr;gap:8px}.act button{padding-inline:6px}
+#home{position:absolute;left:0;top:0;font-size:14px}#free[aria-pressed=true]{background:var(--key);color:var(--keyink)}
 .levels{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
 .levels button{padding:0;font-weight:700;border-radius:8px}
 .levels .done{background:#0b8f4d;border-color:#0b8f4d;color:#fff}
@@ -71,16 +73,16 @@ dialog::backdrop{background:#0009}
 <body>
 <main>
 <div class="game"><div class="in">
-  <div class="top"><h1>Buuin ang Rubik's Cube</h1>
-    <div><button id="mix">Guluhin</button><button id="paint">Ilagay ang totoong cube ko</button></div></div>
-  <div class="stage"><canvas id="cv" role="img" aria-label="3D na Rubik's Cube. Ang arrow ang nagtuturo ng susunod na ikot."></canvas></div>
+  <div class="top"><h1>Buuin ang Rubik's Cube</h1></div>
+  <div class="stage"><canvas id="cv" role="img" aria-label="3D na Rubik's Cube. Ang maliwanag na hanay at ang arrow ang nagtuturo ng susunod na ikot."></canvas><button id="home" hidden>Balik sa harap</button></div>
   <div class="panel">
-    <div class="levels" id="levels" role="group" aria-label="Magsanay ng isang level"></div>
-    <div><h3 id="lv"></h3><p id="why" aria-live="polite"></p></div>
     <div id="next"><b id="nm"></b><span id="nt"></span></div>
+    <div class="act"><button id="undo">Ibalik</button><button id="step" class="main">Gawin ito</button><button id="play">Panoorin</button></div>
+    <div><h3 id="lv"></h3><p id="why" aria-live="polite"></p></div>
     <div id="chips"></div>
+    <div class="levels" id="levels" role="group" aria-label="Magsanay ng isang level"></div>
+    <div class="row"><button id="mix">Guluhin</button><button id="all">Buuin lahat</button><button id="paint">Ilagay ang totoong cube ko</button><button id="free" aria-pressed="false">Malayang ikot</button></div>
     <div class="keys" id="keys" role="group" aria-label="Mga ikot"></div>
-    <div class="row"><button id="undo">Ibalik</button><button id="step">Isang ikot</button><button id="play" class="main">Panoorin ang level</button><button id="all">Buuin lahat</button></div>
     <div class="stat"><span>Natitira: <b id="left">0</b> ikot</span><span>Sunod-sunod mong tama: <b id="streak">0</b></span>
       <label>Bilis <select id="speed"><option value="1100">Mabagal</option><option value="600" selected>Katamtaman</option><option value="180">Mabilis</option></select></label></div>
   </div>
@@ -93,7 +95,7 @@ dialog::backdrop{background:#0009}
     <div><h3>Dilaw sa taas, palagi</h3><p>Hawakan ang cube na dilaw ang gitna sa taas at puti sa ilalim. Ganito ang hawak sa buong laro, kahit iikot mo ang cube pakaliwa o pakanan.</p></div>
     <div><h3>Ang letra ay ang iikot</h3><p><code>R</code> kanan, <code>L</code> kaliwa, <code>U</code> taas, <code>D</code> ibaba, <code>F</code> harap, <code>B</code> likod. Letra lang: ayon sa ikot ng orasan. May kudlit (<code>R'</code>): pabaliktad. May 2: dalawang beses. Ang <code>y</code> ay buong cube ang iikot.</p></div>
   </div>
-  <p class="lead">Sa laro: pindutin ang letra, gumamit ng keyboard (Shift para sa kudlit), o hilahin ang mismong cube. Hilahin ang paligid ng cube para silipin ang likod.</p>
+  <p class="lead">Sa laro: hilahin ang maliwanag na hanay, sunod sa arrow. Hilahin ang ibang bahagi para tingnan ang cube mula sa ibang panig. Hindi ka magkakamali: babalik lang ang hanay kung mali ang direksyon. Pindutin ang “Malayang ikot” kapag gusto mong iikot ang kahit alin.</p>
 </section>
 
 <section class="in" style="padding-top:0">
@@ -182,7 +184,7 @@ function poly(g, ps, r) {
   g.closePath();
 }
 // Bawat hanay ay iginuguhit mula pinakamalayo, kaya laging tama ang takip kahit umiikot.
-function draw(g, w, h, state, view, turn, hits, letters) {
+function draw(g, w, h, state, view, turn, hits, letters, lum) {
   const cam = camera(view[0], view[1], w, h), axis = turn ? turn.axis : 1;
   const sh = cam.to([0, -1.9, 0]), u = Math.min(w, h);
   g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(sh[0], h / 2 + u * .36, u * .37, u * .1, 0, 0, 7); g.fill();
@@ -207,7 +209,7 @@ function draw(g, w, h, state, view, turn, hits, letters) {
       const id = byPlace.get(p + '|' + n);
       if (id === undefined) continue;
       const s = quad(.43, .01);
-      g.fillStyle = rgb(state[id], Math.min(1, light)); poly(g, s, .16); g.fill();
+      g.fillStyle = rgb(state[id], Math.min(1, light) * (lum ? lum[id] : 1)); poly(g, s, .16); g.fill();
       if (hits) hits.push({ id, q });
       if (letters && CENTER[id]) {
         const m = pt(c), up = n[1] ? [0, 0, -1] : [0, 1, 0], rt = n[1] ? [1, 0, 0] : [n[2], 0, -n[0]];
@@ -248,7 +250,7 @@ function fit(cv) {
 /* ---------- laro ---------- */
 // flat plan: [{m, c}] kung saan ang c ay ang hakbang na pinanggalingan
 const flat = plan => plan.flatMap(c => c.moves.map((m, i) => ({ m, c, first: i === 0 })));
-let S, plan = [], at = 0, note = '', streak = 0, hist = [], queue = [], live = null, wait = 0, timer = 0, mode = '', party = [], demo = 0;
+let S, plan = [], at = 0, note = '', streak = 0, hist = [], queue = [], live = null, wait = 0, timer = 0, mode = '', party = [], demo = 0, free = false, wob = 0;
 const ph = () => at < plan.length ? plan[at].c.ph : 9;
 const fresh = s => { S = s; plan = flat(C.solve(s)); at = 0; };
 const save = () => { try { localStorage.cube = JSON.stringify([S.join(''), streak]); } catch (e) {} };
@@ -258,9 +260,10 @@ const PACE = { 1100: [800, 420], 600: [480, 140], 180: [210, 0] }, pace = () => 
 // Ang state ay agad na nagbabago; ang queue ang nagpapakita ng mga ikot nang sunod-sunod at walang talon.
 function show(m, from) {
   if (calm) return;
+  if (queue.length) wob = 0;
   const t = C.TURN[m[0]], k = C.times(m), full = -t.dir * (k === 3 ? -1 : k) * Math.PI / 2, held = from !== undefined;
   const base = mode ? pace()[0] : Math.min(300, pace()[0]);
-  queue.push({ s: S, m, axis: t.axis, layers: t.layers, from: held ? from : full, p: 0,
+  queue.push({ s: S, m, axis: t.axis, layers: t.layers, from: held ? from : full + wob, p: 0,
     dur: held ? 130 + 150 * Math.min(1, Math.abs(from)) : base * (k === 2 ? 1.45 : 1), ease: held ? x => 1 - (1 - x) ** 3 : mode ? x => .5 - Math.cos(Math.PI * x) / 2 : x => .5 - Math.cos(Math.PI * x ** .75) / 2 });
 }
 
@@ -274,7 +277,7 @@ function turn(m, mine, from) {
     fresh(S); streak = 0;
     if (n && !C.isSolved(S)) note = 'Iba iyon sa arrow. Pindutin ang Ibalik, o sundan ang bagong daan na ito.';
   }
-  if (mine && good) streak++;
+  if (mine && good) { streak++; note = 'Tama!'; }
   if (good && ph() > was && ph() < 9) note = `Tapos na ang ${LV[was - 1][0]}! Susunod: Level ${ph()}.`;
   if (C.isSolved(S) && !demo && (n || hist.length)) { note = 'Buo na ang cube! Ang galing mo.'; if (!calm) boom(); }
   show(m, from);
@@ -283,7 +286,7 @@ function turn(m, mine, from) {
 function stop() { clearTimeout(timer); mode = ''; if (demo) { demo = 0; fresh(S); } }
 function play(kind) {
   if (mode === kind) { stop(); ui(); return; }
-  stop(); mode = kind; goal = ph(); wait = 0; next(); wake();
+  stop(); mode = kind; goal = ph(); wait = 0; aim = HOME.slice(); next(); wake();
 }
 let goal = 0;
 function next() {
@@ -294,7 +297,13 @@ function next() {
   wait = gap + (plan[at] && plan[at].first && !demo ? gap + 120 : 0);
   if (calm) timer = setTimeout(next, d + wait);
 }
-function user(m, from) { stop(); turn(m, true, from); }
+// Sa may gabay na laro, ang susunod na ikot lang ang tinatanggap.
+const fits = m => { const n = plan[at]; return free || !n || (n.m[0] === m[0] && (n.m === m || n.m[1] === '2')); };
+function user(m, from) {
+  stop();
+  if (fits(m)) { turn(m, true, from); return; }
+  streak = 0; note = `Hindi ${m} ang susunod. Ang maliwanag na hanay ang iikot: ${plan[at].m}.`; ui(); wake();
+}
 function boom() {
   const cs = 'YOGWRB';
   party = Array.from({ length: 130 }, (_, i) => ({ x: .5, y: .45, vx: (Math.random() - .5) * 1.3, vy: -Math.random() * 1.1 - .1, c: cs[i % 6], r: Math.random() * 6, t0: performance.now() }));
@@ -307,9 +316,9 @@ function practice(k) {
     for (const c of p) if (c.ph < k) s = C.run(s, c.moves);
     fresh(s); break;
   }
-  streak = 0; note = ''; queue = []; save(); ui(); wake();
+  streak = 0; note = ''; queue = []; aim = HOME.slice(); save(); ui(); wake();
 }
-function load(s) { stop(); push(); fresh(s); note = ''; streak = 0; queue = []; save(); ui(); wake(); }
+function load(s) { stop(); push(); fresh(s); note = ''; streak = 0; queue = []; aim = HOME.slice(); save(); ui(); wake(); }
 
 $('levels').innerHTML = LV.map((l, i) => `<button id="lv${i + 1}" data-k="${i + 1}" aria-label="Magsanay ng Level ${i + 1}: ${l[0]}" title="Magsanay: ${l[0]}">${i + 1}</button>`).join('');
 $('keys').innerHTML = ['', "'"].flatMap(s => [...'RLUDFBy'].map(f => `<button data-m="${f + s}" aria-label="${f + s}: ${tell(f + s)}">${f + s}</button>`)).join('');
@@ -317,7 +326,7 @@ function ui() {
   const n = plan[at], p = ph(), done = C.isSolved(S);
   for (const b of $('levels').children) { const k = +b.dataset.k; b.className = k < p ? 'done' : k === p ? 'now' : ''; }
   $('lv').textContent = demo ? 'Anim na beses' : done ? 'Buo na!' : `Level ${p}: ${LV[p - 1][0]}`;
-  $('why').textContent = demo ? 'Magugulo muna ang cube, tapos babalik sa pagkakabuo.' : note ? note + (n && note.startsWith('Tapos') ? ' ' + n.c.why : '') : n ? n.c.why : 'Pindutin ang Guluhin para maglaro, o pumili ng level sa itaas para magsanay.';
+  $('why').textContent = demo ? 'Magugulo muna ang cube, tapos babalik sa pagkakabuo.' : note ? note + (n && /^(Tapos|Tama)/.test(note) ? ' ' + n.c.why : '') : n ? n.c.why : 'Pindutin ang Guluhin para maglaro, o pumili ng level para magsanay.';
   $('nm').textContent = n ? n.m : '✓'; $('nt').textContent = n ? tell(n.m) : 'Wala nang ikot.';
   const chips = $('chips'); chips.textContent = '';
   if (n) { let a = at; while (a && plan[a - 1].c === n.c) a--;
@@ -326,13 +335,14 @@ function ui() {
   for (const b of $('keys').children) b.classList.toggle('hint', b.dataset.m === hint);
   $('left').textContent = plan.slice(at).filter(x => x.m[0] !== 'y').length; $('streak').textContent = streak;
   $('undo').disabled = !hist.length; $('step').disabled = $('play').disabled = $('all').disabled = !n;
-  $('play').textContent = mode === 'level' ? 'Ihinto' : 'Panoorin ang level';
+  $('play').textContent = mode === 'level' ? 'Ihinto' : 'Panoorin';
   $('all').textContent = mode === 'all' ? 'Ihinto' : 'Buuin lahat';
 }
 
 /* ---------- eksena ---------- */
-const HOME = [-.56, .5]; let view = HOME.slice(), hits = [], cam, raf = 0, drag = null;
-let last = 0, glow = 0, shown = '';
+const HOME = [-.56, .5]; let view = HOME.slice(), aim = HOME.slice(), hits = [], cam, raf = 0, drag = null;
+let last = 0, glow = 0, shown = '', rock = 0;
+const lum = Array(54).fill(1);
 function frame(now) {
   raf = 0; const [g, w, h] = fit($('cv')); hits = [];
   const dt = last ? Math.min(50, now - last) : 16; let busy = false, left = dt; last = now;
@@ -343,12 +353,20 @@ function frame(now) {
     } else if (wait > left) { wait -= left; left = 0; } else { left -= wait; wait = 0; next(); }
   }
   const q = queue[0]; let t = null;
-  if (q) t = { axis: q.axis, layers: q.layers, angle: q.from * (1 - q.ease(q.p)) }; else if (live) t = live;
+  // Ang hanay na dapat iikot ay maliwanag at bahagyang umuuga papunta sa tamang direksyon.
+  const guide = !free && plan[at] && !demo, idle = !q && !live && !mode && guide && !calm;
+  rock = idle && !drag ? rock + dt : 0;
+  if (idle && !drag) { const m = plan[at].m, x = (rock % 2400) / 2400; wob = x > .4 && x < .9 ? C.TURN[m[0]].dir * (m[1] === "'" ? -1 : 1) * .15 * Math.sin((x - .4) * 2 * Math.PI) ** 2 : 0; }
+  else if (!drag) wob = 0;
+  if (q) t = { axis: q.axis, layers: q.layers, angle: q.from * (1 - q.ease(q.p)) }; else if (live) t = live; else if (wob) t = { axis: C.TURN[plan[at].m[0]].axis, layers: C.TURN[plan[at].m[0]].layers, angle: wob };
+  const hot = q ? q.m : drag && drag.m ? drag.m : guide ? plan[at].m : '', F = hot && C.TURN[hot[0]], shade = F && !(mode && pace()[0] < 300) && !free;
+  lum.forEach((v, i) => { const to = shade && !F.layers.includes(C.facelets[i].p[F.axis]) ? .42 : 1; if (Math.abs(to - v) > .01) { lum[i] = calm ? to : v + (to - v) * (1 - Math.exp(-dt / 90)); busy = true; } else lum[i] = to; });
   if (q || mode) busy = true;
-  if (!drag || drag.hit) for (const i of [0, 1]) { const d = HOME[i] - view[i]; if (Math.abs(d) > .002) { view[i] += calm ? d : d * (1 - Math.exp(-dt / 95)); busy = true; } else view[i] = HOME[i]; }
-  cam = draw(g, w, h, q ? q.s : S, view, t, hits, true);
+  for (const i of [0, 1]) { const d = aim[i] - view[i]; if (Math.abs(d) > .001) { view[i] += calm ? d : d * (1 - Math.exp(-dt / (drag ? 28 : 130))); busy = true; } else view[i] = aim[i]; }
+  $('home').hidden = Math.hypot(aim[0] - HOME[0], aim[1] - HOME[1]) < .25 || !!drag;
+  cam = draw(g, w, h, q ? q.s : S, view, t, hits, true, lum);
   // Dahan-dahang lumilitaw at nawawala ang arrow, hindi kumukurap.
-  const want = !t && plan[at] ? plan[at].m : '', id = want + at;
+  const want = (!t || t.angle === wob) && !(drag && drag.m) && plan[at] ? plan[at].m : '', id = want + at;
   if (want && shown !== id) { shown = id; glow = 0; }
   if (want && !(mode && !wait)) { glow = calm ? 1 : Math.min(1, glow + dt / 160); g.globalAlpha = glow; arrow(g, cam, want, calm ? null : (now / 1100) % 1); g.globalAlpha = 1; if (!calm) busy = true; }
   if (party.length) {
@@ -364,38 +382,64 @@ const inside = (q, x, y) => { let r = false; for (let i = 0, j = 3; i < 4; j = i
 cv.addEventListener('pointerdown', e => {
   if (drag) return;
   const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
-  drag = { id: e.pointerId, x, y, v: view.slice(), hit: hits.filter(h => inside(h.q, x, y)).pop() }; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  aim = view.slice();
+  drag = { id: e.pointerId, x, y, v: view.slice(), vel: [0, 0], at: e.timeStamp, hit: hits.filter(h => inside(h.q, x, y)).pop() }; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
 });
-cv.addEventListener('pointermove', e => {
-  if (!drag || drag.id !== e.pointerId || drag.used) return;
-  const b = cv.getBoundingClientRect(), dx = e.clientX - b.left - drag.x, dy = e.clientY - b.top - drag.y;
-  if (!drag.hit) { view = [drag.v[0] + dx * .01, Math.max(-1.3, Math.min(1.3, drag.v[1] + dy * .01))]; wake(); return; }
-  if (!drag.m) {
-    if (Math.hypot(dx, dy) < 9) return;
-    // Aling hanay ang pinakamalapit sa direksyon ng daliri?
-    const f = C.facelets[drag.hit.id], a = f.n.findIndex(v => v), c = f.p.map((v, k) => v + f.n[k] / 2), o = cam.to(c); let best = null;
-    for (const m of [...'RLUDFBy']) { const t = C.TURN[m]; if (t.axis === a || !t.layers.includes(f.p[t.axis]) || (m === 'y' && f.p[1])) continue;
-      const z = cam.to(spin(c, t.axis, t.dir * .2)), len = Math.hypot(z[0] - o[0], z[1] - o[1]), d = [(z[0] - o[0]) / len, (z[1] - o[1]) / len], v = dx * d[0] + dy * d[1];
-      if (!best || Math.abs(v) > Math.abs(best.v)) best = { m, v, d, px: len / .2 / 1.3 }; }
-    if (!best || Math.abs(best.v) < Math.hypot(dx, dy) * .6) { drag.used = true; return; }
-    stop(); ui(); queue = []; Object.assign(drag, { m: best.m, d: best.d, px: best.px, turn: 0, sp: 0, at: e.timeStamp, zero: best.v });
+// Aling hanay ang gustong iikot ng daliri? Wala = ang tingin ang iikot.
+function pick(dx, dy) {
+  const f = C.facelets[drag.hit.id], a = f.n.findIndex(v => v), c = f.p.map((v, k) => v + f.n[k] / 2), o = cam.to(c), n = plan[at];
+  const lock = !free && n; let best = null;
+  for (const m of lock ? [n.m[0]] : [...'RLUDFBy']) {
+    const t = C.TURN[m]; if (!t.layers.includes(f.p[t.axis]) || (t.axis === a && !lock) || (m === 'y' && f.p[1] && !lock)) continue;
+    const z = cam.to(spin(c, t.axis, t.dir * .2)), len = Math.hypot(z[0] - o[0], z[1] - o[1]); if (len < 2) continue;
+    const d = [(z[0] - o[0]) / len, (z[1] - o[1]) / len], v = dx * d[0] + dy * d[1];
+    if (!best || Math.abs(v) > Math.abs(best.v)) best = { m, v, d, px: Math.max(len / .2, 60) / 1.3 };
   }
-  // Sumusunod ang hanay sa daliri.
-  const now = Math.max(-Math.PI, Math.min(Math.PI, (dx * drag.d[0] + dy * drag.d[1] - drag.zero) / drag.px)), ms = Math.max(1, e.timeStamp - drag.at);
-  drag.sp = drag.sp * .5 + (now - drag.turn) / ms * .5; drag.turn = now; drag.at = e.timeStamp;
+  return best && Math.abs(best.v) >= Math.hypot(dx, dy) * .6 ? best : null;
+}
+cv.addEventListener('pointermove', e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const b = cv.getBoundingClientRect(), dx = e.clientX - b.left - drag.x, dy = e.clientY - b.top - drag.y, ms = Math.max(1, e.timeStamp - drag.at);
+  if (!drag.m && !drag.look) {
+    if (Math.hypot(dx, dy) < 6) return;
+    const best = drag.hit && pick(dx, dy);
+    if (best) { stop(); ui(); queue = []; Object.assign(drag, { m: best.m, d: best.d, px: best.px, turn: 0, sp: 0, zero: best.v, base: wob * C.TURN[best.m].dir }); }
+    else Object.assign(drag, { look: true, x: drag.x + dx, y: drag.y + dy });
+    drag.at = e.timeStamp; return;
+  }
+  drag.at = e.timeStamp;
+  if (drag.look) { // iniikot ang tingin; nananatili ito pagbitaw
+    const to = [drag.v[0] + dx * .011, Math.max(-1.25, Math.min(1.25, drag.v[1] + dy * .011))];
+    drag.vel = [0, 1].map(i => drag.vel[i] * .5 + (to[i] - aim[i]) / ms * .5); aim = to; wake(); return;
+  }
+  // Sumusunod ang hanay sa daliri. Sa gabay, matigas ito sa maling direksyon.
+  let now = drag.base + (dx * drag.d[0] + dy * drag.d[1] - drag.zero) / drag.px; const n = plan[at];
+  if (!free && n) {
+    const k = C.times(n.m), lim = Math.PI / 2 * (k === 2 ? 2 : 1), way = k === 3 ? -1 : 1;
+    drag.bad = k !== 2 && now * way < -.3;
+    if (k !== 2 && now * way < 0) now = -way * .22 * (1 - Math.exp(now * way * 2));
+    now = Math.max(-lim, Math.min(lim, now));
+  } else now = Math.max(-Math.PI, Math.min(Math.PI, now));
+  drag.sp = drag.sp * .5 + (now - drag.turn) / ms * .5; drag.turn = now;
   const T = C.TURN[drag.m]; live = { axis: T.axis, layers: T.layers, angle: T.dir * now }; wake();
 });
 function drop(e) {
   if (!drag || drag.id !== e.pointerId) return;
-  const d = drag; drag = null; live = null;
+  const d = drag, quick = e.timeStamp - d.at < 80; drag = null; live = null; wob = 0;
+  if (d.look && quick && !calm) aim = [aim[0] + d.vel[0] * 160, Math.max(-1.25, Math.min(1.25, aim[1] + d.vel[1] * 160))];
   if (d.m) {
-    const T = C.TURN[d.m], Q = Math.PI / 2, flick = e.timeStamp - d.at < 80 ? d.sp * 200 : 0;
-    const k = e.type === 'pointercancel' ? 0 : Math.max(-2, Math.min(2, Math.round((d.turn + flick) / Q + Math.sign(d.turn + flick) * .28))), rest = T.dir * (d.turn - k * Q);
-    if (k) user(C.name(d.m, k)[0], rest); else show(d.m, rest);
+    const T = C.TURN[d.m], Q = Math.PI / 2, flick = quick ? d.sp * 200 : 0;
+    let k = e.type === 'pointercancel' ? 0 : Math.max(-2, Math.min(2, Math.round((d.turn + flick) / Q + Math.sign(d.turn + flick) * .28)));
+    if (k && !fits(C.name(d.m, k)[0])) k = Math.abs(k) === 2 && fits(C.name(d.m, k / 2)[0]) ? k / 2 : 0;
+    const rest = T.dir * (d.turn - k * Q);
+    if (k) user(C.name(d.m, k)[0], rest);
+    else { if (d.bad) { streak = 0; note = 'Baligtad ang direksyon. Sundan ang dulo ng arrow.'; ui(); } show(d.m, rest); }
   }
   wake();
 }
 for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, drop);
+$('home').onclick = () => { const r = 2 * Math.PI; view[0] -= Math.round((view[0] - HOME[0]) / r) * r; aim = HOME.slice(); wake(); };
+$('free').onclick = () => { stop(); free = !free; $('free').setAttribute('aria-pressed', free); note = free ? 'Malaya ka: hilahin ang kahit aling hanay. Susunod ang gabay sa ginawa mo.' : 'Balik sa gabay. Hilahin ang maliwanag na hanay.'; ui(); wake(); };
 
 $('keys').onclick = e => { const b = e.target.closest('button'); if (b) user(b.dataset.m); };
 $('levels').onclick = e => { const b = e.target.closest('button'); if (b) practice(+b.dataset.k); };
@@ -454,6 +498,7 @@ function start(d) {
   try { d = d && d.s ? d : (([s, k]) => ({ s, k }))(JSON.parse(localStorage.cube)); } catch (e) { d = {}; }
   if (d && typeof d.s === 'string' && !C.check([...d.s])) { fresh([...d.s]); streak = +d.k || 0; }
   else fresh(C.run(C.solved(), C.scramble()));
+  if (plan.length) note = 'Hilahin ang maliwanag na hanay, sunod sa arrow. Hilahin ang iba para silipin ang ibang panig.';
   ui(); wake(); pics();
 }
 start(window.claude?.hot?.data);
