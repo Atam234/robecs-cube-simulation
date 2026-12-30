@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="utf-8">
+<title>Laro ng Rubik's Cube</title>
+<meta name="claude:search" content="Isang 3D na laro sa Taglish na nagtuturo kung paano buuin ang Rubik's Cube, kahit ano ang gulo. Sinusundan ng naglalaro ang arrow sa cube sa walong level, o pinapanood itong mabuo nang kusa. Puwede ring ilagay ang kulay ng totoong cube para makuha ang mga ikot. Dilaw na mesa, itim na cube. Rubik's Cube solver, simulator at tutorial.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#181713);--ink:light-dark(#17160f,#f6f1df);--table:light-dark(#ffd02b,#4a3a00);--key:light-dark(#17160f,#ffd02b);--keyink:light-dark(#fff,#17160f);--soft:light-dark(#f1efe6,#2a2820);--line:light-dark(#17160f,#6f6a55);--red:light-dark(#c8102e,#ff6b7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol{margin:0}h1{font-size:clamp(24px,4vw,40px);line-height:1.05;font-weight:800}
+h2{font-size:clamp(28px,4vw,42px);line-height:1.08;font-weight:800;text-wrap:balance}h3{font-size:20px;line-height:1.2}
+.in{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+button{font:500 16px/1.2 Rubik,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button:hover{background:var(--soft)}button:active{transform:translateY(2px)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+:focus-visible{outline:3px solid #0a62d6;outline-offset:2px}
+button.main{background:var(--key);color:var(--keyink);border-color:var(--key);font-weight:700}
+.game{background:var(--table)}
+.game .in{padding-block:16px 24px;display:grid;gap:10px 28px;grid-template-columns:minmax(0,1fr)}
+.top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.top div{display:flex;gap:8px;flex-wrap:wrap}
+.stage{position:relative;height:clamp(270px,43vh,440px)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.panel{background:var(--bg);border-radius:18px;padding:16px;display:grid;gap:12px;align-content:start}
+.levels{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.levels button{padding:0;font-weight:700;border-radius:8px}
+.levels .done{background:#0b8f4d;border-color:#0b8f4d;color:#fff}
+.levels .now{background:var(--key);border-color:var(--key);color:var(--keyink)}
+#why{min-height:3em}
+#next{display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:12px;padding:8px 12px;min-height:66px}
+#next b{font-size:34px;line-height:1;font-weight:800;min-width:48px;text-align:center}
+#chips{display:flex;flex-wrap:wrap;gap:4px;min-height:30px;max-height:98px;overflow:auto}
+#chips span{padding:2px 8px;border-radius:6px;background:var(--soft);font-weight:500}
+#chips .ok{background:none;opacity:.5}#chips .cur{background:var(--key);color:var(--keyink)}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>button{flex:1 1 auto}.panel .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.keys button{padding:0;font-weight:700;font-size:18px}
+.keys .hint{background:var(--table);box-shadow:inset 0 0 0 2px var(--ink)}
+.stat{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px}.stat b{font-size:18px}
+label{display:flex;align-items:center;gap:8px;font-size:14px}
+select{font:16px Rubik,sans-serif;min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 8px}
+@media(min-width:900px){.game .in{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.top{grid-column:1/-1}.stage{height:auto;min-height:540px}}
+section{padding-block:clamp(36px,5vw,72px)}
+.lead{max-width:62ch;margin-top:12px;font-size:17px}
+.hold{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin-top:28px}
+.hold p{margin-top:6px}
+.lessons{list-style:none;padding:0;margin-top:28px;display:grid;gap:36px 32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.lessons li{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:16px;align-items:start}
+.lessons canvas{width:100%;aspect-ratio:1;background:var(--table);border-radius:16px}
+.lessons p{margin-top:6px}.lessons button{margin-top:10px}
+code{font:700 16px Rubik,sans-serif;background:var(--soft);padding:2px 8px;border-radius:6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.real{background:#0a55c4;color:#fff}.real ol{padding-left:1.3em;margin-top:20px;max-width:64ch;display:grid;gap:10px;font-size:17px}
+.real button{margin-top:22px;border-color:#fff;background:#fff;color:#0a3d8f}
+.two{display:grid;gap:8px 56px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.take{background:var(--table)}.take p{max-width:60ch;margin-top:14px;font-size:18px}
+dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding:18px;width:min(560px,calc(100vw - 16px));max-height:96vh;overflow:auto}
+dialog::backdrop{background:#0009}
+#net{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin:12px 0}
+#net button{aspect-ratio:1;min-height:0;padding:0;border:1.5px solid #17160f;border-radius:5px;color:#17160f;font-size:13px;font-weight:700}
+#net .c2{margin-right:3px}#net .r2{margin-bottom:3px}
+#pal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#pal button{color:#17160f;padding:2px;font-size:14px;border-color:#17160f}
+#pal [aria-pressed=true]{outline:4px solid var(--ink);outline-offset:2px}
+#msg{min-height:3em;margin:10px 0;font-weight:500}#msg.bad{color:var(--red)}
+</style>
+</head>
+<body>
+<main>
+<div class="game"><div class="in">
+  <div class="top"><h1>Buuin ang Rubik's Cube</h1>
+    <div><button id="mix">Guluhin</button><button id="paint">Ilagay ang totoong cube ko</button></div></div>
+  <div class="stage"><canvas id="cv" role="img" aria-label="3D na Rubik's Cube. Ang arrow ang nagtuturo ng susunod na ikot."></canvas></div>
+  <div class="panel">
+    <div class="levels" id="levels" role="group" aria-label="Magsanay ng isang level"></div>
+    <div><h3 id="lv"></h3><p id="why" aria-live="polite"></p></div>
+    <div id="next"><b id="nm"></b><span id="nt"></span></div>
+    <div id="chips"></div>
+    <div class="keys" id="keys" role="group" aria-label="Mga ikot"></div>
+    <div class="row"><button id="undo">Ibalik</button><button id="step">Isang ikot</button><button id="play" class="main">Panoorin ang level</button><button id="all">Buuin lahat</button></div>
+    <div class="stat"><span>Natitira: <b id="left">0</b> ikot</span><span>Sunod-sunod mong tama: <b id="streak">0</b></span>
+      <label>Bilis <select id="speed"><option value="1100">Mabagal</option><option value="600" selected>Katamtaman</option><option value="180">Mabilis</option></select></label></div>
+  </div>
+</div></div>
+
+<section class="in">
+  <h2>Bago magsimula, tatlong bagay lang ang tandaan</h2>
+  <div class="hold">
+    <div><h3>Hindi gumagalaw ang gitna</h3><p>Ang gitnang parisukat ang nagsasabi kung anong kulay ang buong mukha. Gitna na dilaw? Dilaw ang bahaging iyon.</p></div>
+    <div><h3>Dilaw sa taas, palagi</h3><p>Hawakan ang cube na dilaw ang gitna sa taas at puti sa ilalim. Ganito ang hawak sa buong laro, kahit iikot mo ang cube pakaliwa o pakanan.</p></div>
+    <div><h3>Ang letra ay ang iikot</h3><p><code>R</code> kanan, <code>L</code> kaliwa, <code>U</code> taas, <code>D</code> ibaba, <code>F</code> harap, <code>B</code> likod. Letra lang: ayon sa ikot ng orasan. May kudlit (<code>R'</code>): pabaliktad. May 2: dalawang beses. Ang <code>y</code> ay buong cube ang iikot.</p></div>
+  </div>
+  <p class="lead">Sa laro: pindutin ang letra, gumamit ng keyboard (Shift para sa kudlit), o hilahin ang mismong cube. Hilahin ang paligid ng cube para silipin ang likod.</p>
+</section>
+
+<section class="in" style="padding-top:0">
+  <h2>Walong level, mula ilalim pataas</h2>
+  <p class="lead">Parang nagtatayo ng bahay: sahig muna, saka dingding, saka bubong. Ang abong parisukat ay huwag munang pansinin.</p>
+  <ol class="lessons" id="lessons"></ol>
+</section>
+
+<section class="real"><div class="in">
+  <h2>Halimbawa sa totoong buhay</h2>
+  <p class="lead">Nasa mesa ang gulo-gulong cube mo. Ganito ang gagawin mo ngayong araw:</p>
+  <div class="two"><ol>
+    <li>Hawakan ang cube: dilaw na gitna sa taas, berdeng gitna sa harap.</li>
+    <li>Pindutin ang “Ilagay ang totoong cube ko” at kopyahin ang mga kulay.</li>
+    <li>Sundan ang arrow, isang ikot sa screen, isang ikot sa kamay. Huwag magmadali.</li>
+    <li>Kapag nabuo na, guluhin ulit at Level 1 lang ang gawin nang walang tingin sa screen.</li>
+    <li>Bukas, dagdagan ng isang level. Sa isang level bawat araw, walong araw ang plano.</li>
+  </ol>
+  <div><p class="lead" style="margin-top:20px">Subukan din ito sa buong cube: gawin ang <b>R U R' U'</b> nang anim na beses. Magugulo muna, tapos babalik sa dati. Kaya huwag matakot kapag mukhang magulo sa gitna ng formula.</p>
+  <button id="six">Panoorin ang anim na beses</button></div></div>
+</div></section>
+
+<section class="take"><div class="in">
+  <h2>Main takeaway: palapag, hindi mukha</h2>
+  <p>Huwag buuin ang cube nang isang kulay bawat mukha. Buuin ito nang palapag-palapag, mula ilalim pataas. Sa bawat hakbang, hanapin ang isang piraso, itapat, at gawin ang formula.</p>
+  <p>Iisa ang paraan kahit ano ang gulo. Hindi ito ang pinakamaikling daan (mga 160 ikot ang karaniwan), pero ito ang madaling matandaan, dahil iilang formula lang ang inuulit-ulit.</p>
+</div></section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dt">
+  <h3 id="dt">Kopyahin ang kulay ng cube mo</h3>
+  <p>Dilaw na gitna sa taas, berde sa harap. Pumili ng kulay, saka pindutin ang mga parisukat. Para itong kahong binuklat: nasa gitna ang harap, nasa itaas nito ang taas.</p>
+  <div id="net"></div><div id="pal"></div>
+  <p id="msg" aria-live="polite"></p>
+  <div class="row"><button id="clr">Burahin</button><button id="cls">Isara</button><button id="ok" class="main">Hanapan ng solusyon</button></div>
+</dialog>
+
+<script src="cube.js"></script>
+<script>
+{
+const C = Cube, $ = i => document.getElementById(i);
+const HEX = { Y: [255, 222, 33], O: [255, 122, 20], G: [22, 165, 84], W: [255, 255, 255], R: [205, 22, 48], B: [22, 92, 214], x: [128, 126, 118] };
+const rgb = (c, k = 1) => `rgb(${HEX[c].map(v => Math.round(v * k))})`;
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const LV = [
+  ['Bulaklak', 'Gumawa ng bulaklak: dilaw sa gitna, apat na puting talulot sa paligid. Hanapin ang mga gilid na may puti at isa-isang iakyat.', 'Walang formula. Kung haharang ang isang talulot, iikot muna ang taas para umiwas.'],
+  ['Puting krus', 'Bawat talulot ay may isa pang kulay sa tagiliran. Itapat iyon sa kakulay na gitna, saka iikot ang mukhang iyon nang dalawang beses. Bababa ang puti sa ilalim.', 'Parang susi: tamang pinto muna bago ipihit.'],
+  ['Puting sulok', 'Hanapin ang sulok na may puti sa taas. Ilagay sa itaas-kanan ng harap, tapat ng dalawang kakulay na gitna. Ulitin ang formula hanggang pumasok.', "R U R' U'"],
+  ['Gitnang palapag', 'Hanapin sa taas ang gilid na walang dilaw. Itapat sa kakulay na gitna, saka ipasok pakanan o pakaliwa.', "Pakanan: U R U' R' U' F' U F", "Pakaliwa: U' L' U L U F U' F'"],
+  ['Dilaw na krus', 'Tingnan ang taas: tuldok, hugis L, o guhit? L: ilagay sa likod at kaliwa. Guhit: ihiga. Gawin ang formula hanggang maging krus.', "F R U R' U' F'"],
+  ['Itapat ang gilid', 'Iikot ang taas hanggang may dalawang gilid na tugma sa gitna. Kung magkatabi, ilagay sa kanan at likod. Kung magkaharap, gawin muna ang formula minsan.', "R U R' U R U2 R'"],
+  ['Sulok sa bahay', 'Hanapin ang sulok na tama ang tatlong kulay sa puwesto, kahit baligtad. Ilagay sa harap-kanan. Kung wala, gawin muna ang formula minsan.', "U R U' L' U R' U' L"],
+  ['Huling pihit', 'Ulitin ang formula hanggang dilaw ang taas ng sulok sa harap-kanan. Iikot ang TAAS lang para sa susunod na sulok. Magugulo ang ibaba, babalik din iyon.', "R' D' R D"],
+];
+const TELL = {
+  R: ['Kanang bahagi, paakyat', 'Kanang bahagi, pababa'], L: ['Kaliwang bahagi, pababa', 'Kaliwang bahagi, paakyat'],
+  U: ['Taas, pakaliwa', 'Taas, pakanan'], D: ['Ibaba, pakanan', 'Ibaba, pakaliwa'],
+  F: ['Harap, ayon sa orasan', 'Harap, pabaliktad sa orasan'], B: ['Likod, ang itaas nito ay pakaliwa', 'Likod, ang itaas nito ay pakanan'],
+  y: ['Buong cube, pakaliwa. Lilipat sa harap ang kanang mukha', 'Buong cube, pakanan. Lilipat sa harap ang kaliwang mukha'],
+};
+const tell = m => m[1] === '2' ? TELL[m[0]][0].split(',')[0] + ', dalawang beses' : TELL[m[0]][m[1] ? 1 : 0];
+
+/* ---------- pagguhit ---------- */
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const DIST = 9;
+function camera(yaw, pitch, w, h) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const X = [cy, 0, sy], Y = [sp * sy, cp, -sp * cy], Z = [-cp * sy, sp, cp * cy];
+  const f = Math.min(w, h) * 1.66;
+  return { eye: Z.map(v => v * DIST), X, Y, Z, to: p => { const k = f / (DIST - dot(p, Z)); return [w / 2 + dot(p, X) * k, h / 2 - dot(p, Y) * k]; } };
+}
+function spin(v, axis, a) {
+  const b = (axis + 1) % 3, c = (axis + 2) % 3, w = v.slice(), k = Math.cos(a), s = Math.sin(a);
+  w[b] = v[b] * k - v[c] * s; w[c] = v[b] * s + v[c] * k; return w;
+}
+const byPlace = new Map(C.facelets.map((f, i) => [f.p + '|' + f.n, i]));
+const DIRS = [0, 1, 2].flatMap(a => [1, -1].map(d => { const n = [0, 0, 0]; n[a] = d; return n; }));
+const CENTER = { 4: 'U', 13: 'R', 22: 'F', 31: 'D', 40: 'L', 49: 'B' };
+function poly(g, ps, r) {
+  g.beginPath();
+  if (!r) { ps.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); }
+  else ps.forEach((p, i) => {
+    const a = ps[(i + 3) % 4], b = ps[(i + 1) % 4], m = (q) => [p[0] + (q[0] - p[0]) * r, p[1] + (q[1] - p[1]) * r];
+    const s = m(a), e = m(b); i ? g.lineTo(...s) : g.moveTo(...s); g.quadraticCurveTo(...p, ...e);
+  });
+  g.closePath();
+}
+// Bawat hanay ay iginuguhit mula pinakamalayo, kaya laging tama ang takip kahit umiikot.
+function draw(g, w, h, state, view, turn, hits, letters) {
+  const cam = camera(view[0], view[1], w, h), axis = turn ? turn.axis : 1;
+  const sh = cam.to([0, -1.9, 0]), u = Math.min(w, h);
+  g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(sh[0], h / 2 + u * .36, u * .37, u * .1, 0, 0, 7); g.fill();
+  const near = (a, b, e) => Math.abs(b - e) - Math.abs(a - e);
+  for (const l of [-1, 0, 1].sort((a, b) => near(a, b, cam.eye[axis]))) {
+    const ang = turn && turn.layers.includes(l) ? turn.angle : 0;
+    const eye = spin(cam.eye, axis, -ang), pt = p => cam.to(spin(p, axis, ang));
+    const cells = [];
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) {
+      const p = [0, 0, 0]; p[axis] = l; p[(axis + 1) % 3] = i; p[(axis + 2) % 3] = j;
+      cells.push([p, Math.hypot(...p.map((v, k) => v - eye[k]))]);
+    }
+    cells.sort((a, b) => b[1] - a[1]);
+    for (const [p] of cells) for (const n of DIRS) {
+      const c = p.map((v, k) => v + n[k] / 2);
+      if (dot(n, eye.map((v, k) => v - c[k])) <= 0) continue;
+      const a = n.findIndex(v => v), e1 = [0, 0, 0], e2 = [0, 0, 0];
+      e1[(a + 1) % 3] = 1; e2[(a + 2) % 3] = 1;
+      const quad = (r, o) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => pt(c.map((v, k) => v + (e1[k] * x + e2[k] * y) * r + n[k] * o)));
+      const q = quad(.5, 0), wn = spin(n, axis, ang), light = .8 + .2 * Math.max(0, dot(wn, cam.Y)) + .1 * Math.max(0, dot(wn, cam.Z));
+      g.fillStyle = g.strokeStyle = '#17160f'; g.lineWidth = 1; poly(g, q); g.fill(); g.stroke();
+      const id = byPlace.get(p + '|' + n);
+      if (id === undefined) continue;
+      const s = quad(.43, .01);
+      g.fillStyle = rgb(state[id], Math.min(1, light)); poly(g, s, .16); g.fill();
+      if (hits) hits.push({ id, q });
+      if (letters && CENTER[id]) {
+        const m = pt(c), up = n[1] ? [0, 0, -1] : [0, 1, 0], rt = n[1] ? [1, 0, 0] : [n[2], 0, -n[0]];
+        const at = d => { const z = pt(c.map((v, k) => v + d[k])); return [z[0] - m[0], z[1] - m[1]]; };
+        const r = at(rt), t = at(up);
+        g.save(); g.transform(r[0] / 100, r[1] / 100, -t[0] / 100, -t[1] / 100, m[0], m[1]);
+        g.fillStyle = 'rgba(0,0,0,.72)'; g.font = '800 58px Rubik,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(CENTER[id], 0, 4); g.restore();
+      }
+    }
+  }
+  return cam;
+}
+function arrow(g, cam, m, pulse) {
+  const t = C.TURN[m[0]], k = C.times(m), dir = k === 3 ? -t.dir : t.dir, whole = m[0] === 'y';
+  const b = (t.axis + 1) % 3, c = (t.axis + 2) % 3, mid = Math.atan2(cam.eye[c], cam.eye[b]);
+  const R = whole ? 2.45 : 2.2, L = whole ? 0 : t.layers[0] * 1.02, span = 1.5;
+  const at = a => { const p = [0, 0, 0]; p[t.axis] = L; p[b] = Math.cos(a) * R; p[c] = Math.sin(a) * R; return cam.to(p); };
+  const pts = []; for (let i = 0; i <= 30; i++) pts.push(at(mid + dir * span * (i / 30 - .5)));
+  const size = Math.hypot(pts[0][0] - pts[30][0], pts[0][1] - pts[30][1]) * .05 + 5;
+  const e = pts[30], f = pts[27], d = Math.atan2(e[1] - f[1], e[0] - f[0]);
+  const head = (s) => { g.beginPath(); g.moveTo(e[0] + Math.cos(d) * s * 1.7, e[1] + Math.sin(d) * s * 1.7);
+    for (const q of [2.3, -2.3]) g.lineTo(e[0] + Math.cos(d + q) * s * 1.5, e[1] + Math.sin(d + q) * s * 1.5); g.closePath(); };
+  const line = () => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); };
+  g.lineCap = g.lineJoin = 'round';
+  g.strokeStyle = '#17160f'; g.lineWidth = size + 7; line(); head(size * 1.35); g.lineWidth = 7; g.stroke();
+  g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = size; line(); head(size * 1.35); g.fill();
+  if (pulse !== null) { const p = pts[Math.round(pulse * 30)]; g.fillStyle = '#c8102e'; g.beginPath(); g.arc(p[0], p[1], size * .55, 0, 7); g.fill(); }
+  if (k === 2) { const p = pts[13]; g.font = '800 24px Rubik,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#17160f'; g.beginPath(); g.arc(p[0], p[1], 21, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillText('2x', p[0], p[1] + 1); }
+}
+function fit(cv) {
+  const d = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h];
+}
+
+/* ---------- laro ---------- */
+// flat plan: [{m, c}] kung saan ang c ay ang hakbang na pinanggalingan
+const flat = plan => plan.flatMap(c => c.moves.map((m, i) => ({ m, c, first: i === 0 })));
+let S, plan = [], at = 0, note = '', streak = 0, hist = [], anim = null, timer = 0, mode = '', party = [], demo = 0;
+const ph = () => at < plan.length ? plan[at].c.ph : 9;
+const fresh = s => { S = s; plan = flat(C.solve(s)); at = 0; };
+const save = () => { try { localStorage.cube = JSON.stringify([S.join(''), streak]); } catch (e) {} };
+const push = () => { hist.push([S, plan, at, note]); if (hist.length > 400) hist.shift(); };
+const speed = () => +$('speed').value;
+
+function turn(m, mine) {
+  const was = ph(), n = plan[at]; let good = false;
+  push(); S = C.apply(S, m); note = '';
+  if (n && n.m === m) { at++; good = true; }
+  else if (n && n.m[1] === '2' && n.m[0] === m[0]) {
+    plan = plan.slice(); plan[at] = { ...n, m: C.name(m[0], 2 - C.times(m))[0] }; good = true;
+  } else if (!demo) {
+    fresh(S); streak = 0;
+    if (n && !C.isSolved(S)) note = 'Iba iyon sa arrow. Pindutin ang Ibalik, o sundan ang bagong daan na ito.';
+  }
+  if (mine && good) streak++;
+  if (good && ph() > was && ph() < 9) note = `Tapos na ang ${LV[was - 1][0]}! Susunod: Level ${ph()}.`;
+  if (C.isSolved(S) && !demo && (n || hist.length)) { note = 'Buo na ang cube! Ang galing mo.'; if (!calm) boom(); }
+  const t = C.TURN[m[0]], k = C.times(m);
+  anim = calm ? null : { axis: t.axis, layers: t.layers, from: -t.dir * (k === 3 ? -1 : k) * Math.PI / 2, t0: performance.now(), dur: Math.min(380, speed() * .7) * (k === 2 ? 1.35 : 1) };
+  save(); ui(); wake();
+}
+function stop() { clearTimeout(timer); mode = ''; if (demo) { demo = 0; fresh(S); } }
+function play(kind) {
+  if (mode === kind) { stop(); ui(); return; }
+  stop(); mode = kind; const start = ph();
+  const tick = () => {
+    if (at >= plan.length || (kind === 'level' && ph() !== start)) { stop(); ui(); return; }
+    turn(plan[at].m); timer = setTimeout(tick, speed() + (plan[at] && plan[at].first ? speed() * .9 : 0));
+  };
+  tick();
+}
+function user(m) { stop(); turn(m, true); }
+function boom() {
+  const cs = 'YOGWRB';
+  party = Array.from({ length: 130 }, (_, i) => ({ x: .5, y: .45, vx: (Math.random() - .5) * 1.3, vy: -Math.random() * 1.1 - .1, c: cs[i % 6], r: Math.random() * 6, t0: performance.now() }));
+}
+function practice(k) {
+  stop(); push();
+  for (let t = 0; t < 60; t++) {
+    let s = C.run(C.solved(), C.scramble());
+    const p = C.solve(s); if (!p.some(c => c.ph === k)) continue;
+    for (const c of p) if (c.ph < k) s = C.run(s, c.moves);
+    fresh(s); break;
+  }
+  streak = 0; note = ''; anim = null; save(); ui(); wake();
+}
+function load(s) { stop(); push(); fresh(s); note = ''; streak = 0; anim = null; save(); ui(); wake(); }
+
+$('levels').innerHTML = LV.map((l, i) => `<button id="lv${i + 1}" data-k="${i + 1}" aria-label="Magsanay ng Level ${i + 1}: ${l[0]}" title="Magsanay: ${l[0]}">${i + 1}</button>`).join('');
+$('keys').innerHTML = ['', "'"].flatMap(s => [...'RLUDFBy'].map(f => `<button data-m="${f + s}" aria-label="${f + s}: ${tell(f + s)}">${f + s}</button>`)).join('');
+function ui() {
+  const n = plan[at], p = ph(), done = C.isSolved(S);
+  for (const b of $('levels').children) { const k = +b.dataset.k; b.className = k < p ? 'done' : k === p ? 'now' : ''; }
+  $('lv').textContent = demo ? 'Anim na beses' : done ? 'Buo na!' : `Level ${p}: ${LV[p - 1][0]}`;
+  $('why').textContent = demo ? 'Magugulo muna ang cube, tapos babalik sa pagkakabuo.' : note ? note + (n && note.startsWith('Tapos') ? ' ' + n.c.why : '') : n ? n.c.why : 'Pindutin ang Guluhin para maglaro, o pumili ng level sa itaas para magsanay.';
+  $('nm').textContent = n ? n.m : '✓'; $('nt').textContent = n ? tell(n.m) : 'Wala nang ikot.';
+  const chips = $('chips'); chips.textContent = '';
+  if (n) { let a = at; while (a && plan[a - 1].c === n.c) a--;
+    for (let i = a; i < plan.length && plan[i].c === n.c; i++) { const s = document.createElement('span'); s.textContent = plan[i].m; s.className = i < at ? 'ok' : i === at ? 'cur' : ''; chips.append(s); if (i === at) chips.scrollTop = s.offsetTop - chips.offsetTop - 34; } }
+  const hint = n && (n.m[1] === '2' ? n.m[0] : n.m);
+  for (const b of $('keys').children) b.classList.toggle('hint', b.dataset.m === hint);
+  $('left').textContent = plan.slice(at).filter(x => x.m[0] !== 'y').length; $('streak').textContent = streak;
+  $('undo').disabled = !hist.length; $('step').disabled = $('play').disabled = $('all').disabled = !n;
+  $('play').textContent = mode === 'level' ? 'Ihinto' : 'Panoorin ang level';
+  $('all').textContent = mode === 'all' ? 'Ihinto' : 'Buuin lahat';
+}
+
+/* ---------- eksena ---------- */
+const HOME = [-.56, .5]; let view = HOME.slice(), hits = [], cam, raf = 0, drag = null;
+function frame(now) {
+  raf = 0; const [g, w, h] = fit($('cv')); hits = [];
+  let t = null, busy = false;
+  if (anim) { const e = Math.min(1, Math.max(0, (now - anim.t0) / anim.dur)); if (e >= 1) anim = null; else { t = { ...anim, angle: anim.from * Math.pow(1 - e, 2.2) }; busy = true; } }
+  if (!drag) for (const i of [0, 1]) { const d = HOME[i] - view[i]; if (Math.abs(d) > .002) { view[i] += calm ? d : d * .16; busy = true; } else view[i] = HOME[i]; }
+  cam = draw(g, w, h, S, view, t, hits, true);
+  if (plan[at] && !t) { arrow(g, cam, plan[at].m, calm ? null : (now / 1100) % 1); if (!calm) busy = true; }
+  if (party.length) {
+    party = party.filter(p => now - p.t0 < 2600); busy = true;
+    for (const p of party) { const s = Math.max(0, now - p.t0) / 1000; g.save(); g.translate((p.x + p.vx * s * .6) * w, (p.y + p.vy * s + .75 * s * s) * h); g.rotate(p.r + s * 5); g.fillStyle = rgb(p.c); g.strokeStyle = '#17160f'; g.fillRect(-6, -6, 12, 12); g.strokeRect(-6, -6, 12, 12); g.restore(); }
+  }
+  if (busy) wake();
+}
+function wake() { if (!raf) raf = requestAnimationFrame(frame); }
+
+const cv = $('cv');
+const inside = (q, x, y) => { let r = false; for (let i = 0, j = 3; i < 4; j = i++) if ((q[i][1] > y) !== (q[j][1] > y) && x < (q[j][0] - q[i][0]) * (y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) r = !r; return r; };
+cv.addEventListener('pointerdown', e => {
+  if (drag) return;
+  const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+  drag = { id: e.pointerId, x, y, v: view.slice(), hit: hits.filter(h => inside(h.q, x, y)).pop() }; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag || drag.id !== e.pointerId || drag.used) return;
+  const b = cv.getBoundingClientRect(), dx = e.clientX - b.left - drag.x, dy = e.clientY - b.top - drag.y;
+  if (!drag.hit) { view = [drag.v[0] + dx * .01, Math.max(-1.3, Math.min(1.3, drag.v[1] + dy * .01))]; wake(); return; }
+  if (Math.hypot(dx, dy) < 22) return;
+  drag.used = true;
+  // Aling hanay ang pinakamalapit sa direksyon ng daliri?
+  const f = C.facelets[drag.hit.id], a = f.n.findIndex(v => v), c = f.p.map((v, k) => v + f.n[k] / 2), o = cam.to(c); let best = null;
+  for (const m of [...'RLUDFBy']) { const t = C.TURN[m]; if (t.axis === a || !t.layers.includes(f.p[t.axis]) || (m === 'y' && f.p[1])) continue;
+    const z = cam.to(spin(c, t.axis, t.dir * .2)), v = (dx * (z[0] - o[0]) + dy * (z[1] - o[1])) / Math.hypot(z[0] - o[0], z[1] - o[1]);
+    if (!best || Math.abs(v) > Math.abs(best.v)) best = { m, v }; }
+  if (best && Math.abs(best.v) > Math.hypot(dx, dy) * .6) user(best.m + (best.v < 0 ? "'" : ''));
+});
+for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => { if (drag && drag.id === e.pointerId) { drag = null; wake(); } });
+
+$('keys').onclick = e => { const b = e.target.closest('button'); if (b) user(b.dataset.m); };
+$('levels').onclick = e => { const b = e.target.closest('button'); if (b) practice(+b.dataset.k); };
+$('mix').onclick = () => load(C.run(C.solved(), C.scramble()));
+$('undo').onclick = () => { stop(); if (hist.length) { [S, plan, at, note] = hist.pop(); anim = null; save(); ui(); wake(); } };
+$('step').onclick = () => { stop(); if (plan[at]) turn(plan[at].m); };
+$('play').onclick = () => play('level'); $('all').onclick = () => play('all');
+$('six').onclick = () => {
+  load(C.solved()); demo = 1;
+  plan = flat([{ ph: 9, why: '', moves: Array(6).fill("R U R' U'".split(' ')).flat() }]); at = 0;
+  scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+  mode = 'all'; ui(); wake();
+  const tick = () => { if (at >= plan.length) { stop(); note = 'Kita mo? Anim na beses, balik sa buo.'; ui(); return; } turn(plan[at].m); timer = setTimeout(tick, Math.min(450, speed())); };
+  timer = setTimeout(tick, 900);
+};
+addEventListener('keydown', e => {
+  if ($('dlg').open || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase(), f = k === 'y' ? 'y' : k.toUpperCase();
+  if ('RLUDFBy'.includes(f) && f.length === 1) user(f + (e.shiftKey ? "'" : ''));
+});
+
+/* ---------- mga aralin ---------- */
+const DONE = (() => { // aling parisukat ang tapos na pagkatapos ng bawat level
+  const s = C.solved(), keep = t => s.map((c, i) => t(C.facelets[i], i) || i % 9 === 4 ? c : 'x');
+  const e = f => f.p.filter(v => v).length === 2, bot = f => f.p[1] === -1;
+  const daisy = keep(() => 0); for (const i of [1, 3, 5, 7]) daisy[i] = 'W';
+  const low = f => f.p[1] < 1;
+  return [daisy, keep(f => bot(f) && e(f)), keep(bot), keep(low), keep((f, i) => low(f) || (i < 9 && e(f))), keep(f => low(f) || e(f)),
+    (() => { const r = keep(f => low(f) || e(f)); [[8, 20, 9], [2, 11, 45], [0, 47, 36], [6, 38, 18]].forEach((c, k) => { const z = k % 2 ? 1 : 2; c.forEach((x, j) => r[x] = s[c[(j + z) % 3]]); }); return r; })(), s];
+})();
+$('lessons').innerHTML = LV.map((l, i) => `<li><canvas id="pic${i}" role="img" aria-label="Itsura pagkatapos ng Level ${i + 1}"></canvas><div><h3>Level ${i + 1}: ${l[0]}</h3><p>${l[1]}</p>${l.slice(2).map(a => i < 2 ? `<p>${a}</p>` : `<p><code>${a}</code></p>`).join('')}<button data-k="${i + 1}">Magsanay</button></div></li>`).join('');
+$('lessons').onclick = e => { const b = e.target.closest('button'); if (b) { practice(+b.dataset.k); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); } };
+const pics = () => LV.forEach((_, i) => { const [g, w, h] = fit($('pic' + i)); draw(g, w, h, DONE[i], [HOME[0], i === 1 || i === 2 ? -.5 : HOME[1]]); });
+
+/* ---------- totoong cube ---------- */
+let pen = 'W', net;
+const blank = () => C.solved().map((c, i) => i % 9 === 4 ? c : '');
+try { const d = localStorage.net; net = d && d.length === 54 ? [...d].map((c, i) => i % 9 === 4 ? C.solved()[i] : C.NAMES[c] ? c : '') : blank(); } catch (e) { net = blank(); }
+const SPOT = { U: [0, 3], L: [3, 0], F: [3, 3], R: [3, 6], B: [3, 9], D: [6, 3] }, FN = { U: 'taas', L: 'kaliwa', F: 'harap', R: 'kanan', B: 'likod', D: 'ilalim' };
+$('net').innerHTML = net.map((_, i) => { const f = C.FACES[i / 9 | 0], [r, c] = SPOT[f], y = (i % 9) / 3 | 0, x = i % 3;
+  return `<button data-i="${i}" class="${x === 2 ? 'c2' : ''} ${y === 2 ? 'r2' : ''}" style="grid-area:${r + y + 1}/${c + x + 1}" ${i % 9 === 4 ? 'disabled' : ''}>${i % 9 === 4 ? f : ''}</button>`; }).join('');
+$('pal').innerHTML = [...'WYGBRO'].map(c => `<button data-c="${c}" style="background:${rgb(c)}${c === 'B' || c === 'R' || c === 'G' ? ';color:' + (c === 'G' ? '#17160f' : '#fff') : ''}">${C.NAMES[c]}<br><span></span></button>`).join('');
+function paintNet() {
+  for (const b of $('net').children) { const i = +b.dataset.i, c = net[i]; b.style.background = c ? rgb(c) : '#c9c6ba'; b.style.opacity = 1; b.setAttribute('aria-label', `${FN[C.FACES[i / 9 | 0]]} ${i % 9 + 1}: ${c ? C.NAMES[c] : 'walang kulay'}`); }
+  for (const b of $('pal').children) { b.setAttribute('aria-pressed', b.dataset.c === pen); b.lastChild.textContent = net.filter(c => c === b.dataset.c).length + '/9'; }
+  try { localStorage.net = net.map(c => c || '.').join(''); } catch (e) {}
+}
+const say = (t, bad) => { $('msg').textContent = t; $('msg').className = bad ? 'bad' : ''; };
+const START = 'Sa cube na ito: kahel ang gitna sa kanan at pula sa kaliwa. Kung iba ang sa iyo, iba ang ayos ng kulay ng cube mo.';
+$('paint').onclick = () => { stop(); ui(); paintNet(); say(START); $('dlg').showModal(); };
+$('net').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) { const i = +b.dataset.i; net[i] = net[i] === pen ? '' : pen; paintNet(); say(''); } };
+$('pal').onclick = e => { const b = e.target.closest('button'); if (b) { pen = b.dataset.c; paintNet(); } };
+$('clr').onclick = () => { net = blank(); paintNet(); say(''); };
+$('cls').onclick = () => $('dlg').close();
+$('ok').onclick = () => { const bad = C.check(net); if (bad) { say(bad, true); return; } load(net.slice()); note = C.isSolved(S) ? '' : 'Nakuha ko ang cube mo! Sundan ang arrow sa totoong cube.'; ui(); $('dlg').close(); };
+
+function start(d) {
+  try { d = d && d.s ? d : (([s, k]) => ({ s, k }))(JSON.parse(localStorage.cube)); } catch (e) { d = {}; }
+  if (d && typeof d.s === 'string' && !C.check([...d.s])) { fresh([...d.s]); streak = +d.k || 0; }
+  else fresh(C.run(C.solved(), C.scramble()));
+  ui(); wake(); pics();
+}
+start(window.claude?.hot?.data);
+window.claude?.hot?.snapshot?.(() => ({ s: S.join(''), k: streak }));
+const ro = new ResizeObserver(() => { wake(); pics(); }); ro.observe(cv); ro.observe($('lessons'));
+document.fonts?.ready.then(wake);
+}
+</script>
+</body>
+</html>
